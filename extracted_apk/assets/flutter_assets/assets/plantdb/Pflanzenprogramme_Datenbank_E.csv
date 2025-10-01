@@ -1,0 +1,29 @@
+﻿ID;Programm;Woche;Düngen/Woche;Düngen/Gießen;Wasser-Wert;Lichtstunden
+255;Allgemein;0,1;0;0;keimung;12
+255;Allgemein;2;3;0;wachstum;15
+255;Allgemein;3;0;0,5;ernte;14
+3;Salate;0,1;0;0;keimung;13
+3;Salate;2;3;0;wachstum;15
+3;Salate;3;0;0,5;ernte;15
+2;Kräuter;0,1,2;0;0;keimung;12
+2;Kräuter;3;3;0;wachstum;15
+2;Kräuter;4;0;0,75;ernte;14
+1;Basilikum;0,1;0;0;keimung;12
+1;Basilikum;2;3;0;wachstum;15
+1;Basilikum;3;0;0,75;ernte;15
+4;Gemüse;0,1;0;0;keimung;13
+4;Gemüse;2;3;0;wachstum;15
+4;Gemüse;3;0;0,5;ernte;15
+5;Tomaten;0,1;0;0;keimung;12
+5;Tomaten;2;4;0;wachstum;15
+5;Tomaten;3,4,5,6,7,8;0;0,75;wachstum;15
+5;Tomaten;9,10,11,12,13,14;0;1;wachstum;15
+5;Tomaten;15;0;0,75;ernte;15
+6;Chilis;0,1,2;0;0;keimung;12
+6;Chilis;3;3,5;0;wachstum;15
+6;Chilis;4,5,6,7,8;0;0,5;wachstum;15
+6;Chilis;9,10,11,12,13,14,15;0;1;wachstum;15
+6;Chilis;16;0;0,75;ernte;15
+7;Salate und Kräuter;0,1;0;0;keimung;12
+7;Salate und Kräuter;2;3,5;0;wachstum;14
+7;Salate und Kräuter;3;0;0,5;ernte;14
