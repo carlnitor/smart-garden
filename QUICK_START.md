@@ -32,7 +32,7 @@ Note the current light timer value (should show as `💡 Light Setting: 02 (int:
 
 ### Step 5: Test Light Control
 ```bash
-python smart_garden_controller.py --connect <YOUR_MAC_ADDRESS> --light 14
+python smart_garden_controller.py --connect <YOUR_MAC_ADDRESS> --light-on 6 --light-off 20
 ```
 
 ## 📱 Common Commands
@@ -46,11 +46,8 @@ python smart_garden_controller.py --scan
 # Backup settings
 python smart_garden_controller.py --connect YOUR_MAC --backup
 
-# Read all sensors  
+# Read all sensors
 python smart_garden_controller.py --connect YOUR_MAC --read
-
-# Set light timer (12-16 hours typical)
-python smart_garden_controller.py --connect YOUR_MAC --light 14
 
 # Set light times (6AM-9PM = 15 hours)
 python smart_garden_controller.py --connect YOUR_MAC --light-on 6 --light-off 21
@@ -116,13 +113,9 @@ python smart_garden_controller.py --connect 480C47EF-3AEE-793C-4238-CF582AB66A2D
 
 # 4. Check current settings
 python smart_garden_controller.py --connect 480C47EF-3AEE-793C-4238-CF582AB66A2D --read
-# Output: 💡 Light Setting: 02 (int: 2)
+# Output: 💡 Light: 14.0h at 216/255 intensity (84%)
 
-# 5. Set light timer to 14 hours
-python smart_garden_controller.py --connect 480C47EF-3AEE-793C-4238-CF582AB66A2D --light 14
-# Output: 🎉 SUCCESS! Light timer appears to be set to 14 hours
-
-# Alternative: Set specific times (6AM-9PM = 15 hours)
+# 5. Set exact light times (6AM-9PM = 15 hours)
 python smart_garden_controller.py --connect 480C47EF-3AEE-793C-4238-CF582AB66A2D --light-on 6 --light-off 21
 # Output: ✅ Light times updated!
 

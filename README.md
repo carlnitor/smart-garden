@@ -119,14 +119,14 @@ python smart_garden_controller.py --connect <MAC_ADDRESS> --intensity <INTENSITY
 ```
 **Examples:**
 ```bash
-# 14 hours at default intensity
-python smart_garden_controller.py --connect 480C47EF-3AEE-793C-4238-CF582AB66A2D --light 14
+# Lights on 6AM-9PM (15 hours) at default intensity
+python smart_garden_controller.py --connect 480C47EF-3AEE-793C-4238-CF582AB66A2D --light-on 6 --light-off 21
 
 # Lights on 6AM-9PM (15 hours) at 50% intensity
 python smart_garden_controller.py --connect 480C47EF-3AEE-793C-4238-CF582AB66A2D --light-on 6 --light-off 21 --intensity 128
 
-# Just change intensity without affecting duration
-python smart_garden_controller.py --connect 480C47EF-3AEE-793C-4238-CF582AB66A2D --intensity 200
+# Evening lights: 8AM-10PM at 75% intensity
+python smart_garden_controller.py --connect 480C47EF-3AEE-793C-4238-CF582AB66A2D --light-on 8 --light-off 22 --intensity 191
 ```
 
 #### 5. Restore from Backup
@@ -142,7 +142,7 @@ python smart_garden_controller.py --connect 480C47EF-3AEE-793C-4238-CF582AB66A2D
 
 | Option | Description | Example |
 |--------|-------------|---------|
-| `--no-backup` | Skip automatic backup when changing settings | `--light 14 --no-backup` |
+| `--no-backup` | Skip automatic backup when changing settings | `--light-on 6 --light-off 20 --no-backup` |
 | `--duration N` | Scan for N seconds (default: 10) | `--scan --duration 30` |
 | `--light-on H` | Set light start time (hour 0-23) | `--light-on 6 --light-off 21` |
 | `--light-off H` | Set light stop time (hour 0-23) | `--light-on 6 --light-off 21` |
@@ -205,7 +205,7 @@ Before making any changes to your device:
 
 2. **Test the change:**
    ```bash
-   python smart_garden_controller.py --connect <MAC> --light 14
+   python smart_garden_controller.py --connect <MAC> --light-on 6 --light-off 20
    ```
 
 3. **Verify it worked:**

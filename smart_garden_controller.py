@@ -810,7 +810,6 @@ async def main():
     parser.add_argument("--read", action="store_true", help="Read all sensor data from connected device")
     parser.add_argument("--backup", action="store_true", help="Create backup of current settings")
     parser.add_argument("--restore", type=str, help="Restore settings from backup file")
-    parser.add_argument("--light", type=int, help="Set light duration hours (1-24)")
     parser.add_argument("--light-on", type=int, help="Set light start time (hour 0-23, e.g., 6 for 06:00)")
     parser.add_argument("--light-off", type=int, help="Set light stop time (hour 0-23, e.g., 21 for 21:00)")
     parser.add_argument("--intensity", type=int, help="Set light intensity (0-255, 0=off, 255=max)")
@@ -837,9 +836,9 @@ async def main():
                 print(f"\nTo backup current settings:")
                 print(f"python {sys.argv[0]} --connect <MAC_ADDRESS> --backup")
                 print(f"\nTo set light schedule (with automatic backup):")
-                print(f"python {sys.argv[0]} --connect <MAC_ADDRESS> --light 14 --intensity 216")
-                print(f"\nTo set light times:")
                 print(f"python {sys.argv[0]} --connect <MAC_ADDRESS> --light-on 6 --light-off 21")
+                print(f"\nTo set with custom intensity:")
+                print(f"python {sys.argv[0]} --connect <MAC_ADDRESS> --light-on 6 --light-off 21 --intensity 200")
             else:
                 print("\n⚠️  No obvious smart garden devices found.")
                 print("Try connecting to ESP32 or unknown devices manually.")
@@ -890,37 +889,18 @@ async def main():
                             print("❌ Hours must be 0-23 and intensity must be 0-255")
                     else:
                         print("❌ Both --light-on and --light-off must be specified together")
-                
-                # Set light schedule with duration if requested
-                elif args.light or args.intensity is not None:
-                    # Default values if not specified
-                    hours = args.light if args.light else 14
-                    intensity = args.intensity if args.intensity is not None else 216
-                    
-                    if 1 <= hours <= 24 and 0 <= intensity <= 255:
-                        # Use backup unless explicitly disabled
-                        use_backup = not args.no_backup
-                        success = await controller.set_light_schedule(hours, intensity, backup_first=use_backup)
-                        if success:
-                            print(f"✅ Light schedule updated!")
-                            # Read back to confirm
-                            await asyncio.sleep(1)
-                            await controller.read_all_sensors()
-                    else:
-                        print("❌ Hours must be 1-24 and intensity must be 0-255")
 
-                if not any([args.read, args.backup, args.restore, args.light, args.light_on, args.light_off, args.intensity is not None]):
+                if not any([args.read, args.backup, args.restore, args.light_on, args.light_off]):
                     print(f"\n🎮 Device connected! Available commands:")
-                    print(f"  --read            Read all sensor values")
-                    print(f"  --backup          Create backup of current settings")
-                    print(f"  --restore X       Restore from backup file X")
-                    print(f"  --light N         Set light duration to N hours (1-24)")
-                    print(f"  --light-on H --light-off H   Set light start/stop times (0-23)")
-                    print(f"  --intensity N     Set light intensity (0-255)")
-                    print(f"  --no-backup       Skip backup when changing settings")
+                    print(f"  --read                           Read all sensor values")
+                    print(f"  --backup                         Create backup of current settings")
+                    print(f"  --restore X                      Restore from backup file X")
+                    print(f"  --light-on H --light-off H       Set light start/stop times (0-23)")
+                    print(f"  --intensity N                    Set light intensity (0-255)")
+                    print(f"  --no-backup                      Skip backup when changing settings")
                     print(f"\nExamples:")
-                    print(f"  --light-on 6 --light-off 21    Lights on 06:00-21:00 (15h)")
-                    print(f"  --light 14 --intensity 128     14 hours at 50% intensity")
+                    print(f"  --light-on 6 --light-off 21                 Lights on 06:00-21:00")
+                    print(f"  --light-on 8 --light-off 22 --intensity 128 Lights 08:00-22:00 at 50%")
                     
                     # Show current settings
                     await controller.read_all_sensors()
