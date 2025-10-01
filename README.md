@@ -362,16 +362,34 @@ To contribute to this project:
 3. **Update characteristic mapping** if you discover new functions
 4. **Share plant schedules** that work well with your setup
 
-## 📞 Support
+## ⚖️ Legal Notice & Copyright
 
-**Current Status:** Actively developed and maintained
+This repository contains reverse-engineered protocol information and extracted assets from the original "smartGarten" Android application for **research and interoperability purposes only**.
 
-**Contact:** Create an issue in the project repository with:
-- Device model and firmware version
-- Backup file (with sensitive info removed)
-- Detailed description of the problem
-- Steps you've already tried
+### Original App Status
+- **Developer:** SimplePlant GmbH
+- **App Status:** Removed from all app stores (Google Play, etc.)
+- **Last Version:** 1.11.0 (build 34)
+- **Current Availability:** No longer maintained or distributed
 
----
+### Fair Use Justification
+This project is distributed under the doctrine of **fair use** and **interoperability** for the following reasons:
+
+1. **Abandoned Software:** The original developer is no longer in business and the app is unavailable
+2. **Interoperability:** This code enables users to operate hardware they legally own
+3. **No Commercial Use:** This is a non-commercial, educational, and research project
+4. **Consumer Rights:** Users have a legitimate need to control devices they purchased
+5. **Transformative Use:** Creates new functionality (cross-platform control) not present in original app
+
+### What This Repository Contains
+- ✅ **Original work:** Python controller code (MIT License)
+- ✅ **Protocol documentation:** Reverse-engineered BLE communication (research)
+- ⚠️ **Reference materials:** Extracted APK assets for protocol analysis only
+- ⚠️ **Original APK:** Included for archival/research purposes
+
+### Disclaimer
+**This project is provided "as-is" for educational and research purposes.** If you are a copyright holder with concerns, please open an issue and we will address them promptly.
+
+**Users:** This software enables you to control hardware you own. Use responsibly and in compliance with local laws.
 
 *This documentation was created as part of the smart garden controller reverse engineering project. Last updated: September 30, 2025*
