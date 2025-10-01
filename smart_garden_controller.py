@@ -710,57 +710,89 @@ class SmartGardenController:
     
     async def set_light_times(self, start_hour: int, stop_hour: int, intensity: int = 216, backup_first: bool = True) -> bool:
         """
-        Set light schedule with start/stop times using discovered protocol
-        
+        Set light schedule with EXACT start/stop times using reverse-engineered protocol
+
+        Protocol discovered through app analysis:
+        - Writes to characteristic b9544003 (Configuration)
+        - Byte 0: (start_hour - 2) % 24  [timezone offset]
+        - Byte 1: 0 (unused)
+        - Bytes 2-3: duration in minutes (16-bit big-endian)
+        - Byte 4: intensity (0-255)
+        - Bytes 5-8: 0 (unused)
+
         Args:
             start_hour: Light start time (0-23, e.g., 6 for 06:00)
             stop_hour: Light stop time (0-23, e.g., 21 for 21:00)
             intensity: Light intensity (0-255, where 0=off, 45=low, 216=normal, 255=max)
             backup_first: Whether to create backup before changing settings
-            
+
         Returns:
             True if command sent successfully
         """
         if not self.client or not self.client.is_connected:
             logger.error("❌ No device connected")
             return False
-        
+
         # Validate inputs
         if not (0 <= start_hour <= 23):
             logger.error("❌ Start hour must be between 0-23")
             return False
-        
+
         if not (0 <= stop_hour <= 23):
             logger.error("❌ Stop hour must be between 0-23")
             return False
-        
+
         if not (0 <= intensity <= 255):
             logger.error("❌ Intensity must be between 0-255")
             return False
-        
-        # Calculate duration in hours
+
+        # Calculate duration
         if stop_hour > start_hour:
             duration_hours = stop_hour - start_hour
         else:
             # Handle overnight schedules (e.g., 22:00 to 06:00 = 8 hours)
             duration_hours = (24 - start_hour) + stop_hour
-        
+
         if duration_hours == 0:
             logger.error("❌ Start and stop times cannot be the same")
             return False
-        
+
+        duration_minutes = duration_hours * 60
+
         logger.info(f"💡 Setting lights: {start_hour:02d}:00-{stop_hour:02d}:00 ({duration_hours}h at {intensity*100//255}%)")
-        
-        # For now, we'll use the duration-based protocol we discovered
-        # TODO: Research if the device stores actual start/stop times in other characteristics
-        success = await self.set_light_schedule(duration_hours, intensity, backup_first)
-        
-        if success:
-            print(f"⚠️  Note: Device set to {duration_hours} hour duration.")
-            print(f"   You may need to manually adjust your device's time settings")
-            print(f"   to ensure lights turn on at {start_hour:02d}:00")
-        
-        return success
+
+        # Create backup if requested
+        if backup_first:
+            backup_file = await self.backup_current_state()
+            if not backup_file:
+                logger.warning("⚠️  Backup failed, but continuing...")
+
+        # Encode start hour with timezone offset
+        start_byte = (start_hour - 2) % 24
+
+        # Build payload for b9544003 (Configuration characteristic)
+        # Format: [start_byte, 0, duration_high, duration_low, intensity, 0, 0, 0, 0]
+        payload = bytes([
+            start_byte,                        # byte 0: start hour with -2 offset
+            0,                                 # byte 1: unused
+            (duration_minutes >> 8) & 0xFF,    # byte 2: duration HIGH byte (big-endian)
+            duration_minutes & 0xFF,           # byte 3: duration LOW byte
+            intensity,                          # byte 4: intensity
+            0, 0, 0, 0                         # bytes 5-8: unused
+        ])
+
+        service_uuid = "71d7fe50-a841-4c27-9a80-5307bee17c2a"
+        config_uuid = "b9544003-3156-4921-a5c3-ed399d9b4433"
+
+        try:
+            logger.info(f"📝 Writing schedule to device: {payload.hex()}")
+            await self.client.write_gatt_char(config_uuid, payload)
+            logger.info(f"✅ Successfully set light schedule!")
+            print(f"🎉 Lights will turn on at {start_hour:02d}:00 and off at {stop_hour:02d}:00")
+            return True
+        except Exception as e:
+            logger.error(f"❌ Failed to write schedule: {e}")
+            return False
     
     async def disconnect(self):
         """Disconnect from the current device"""

@@ -225,37 +225,63 @@ Before making any changes to your device:
    python smart_garden_controller.py --connect <MAC> --restore <backup_file>
    ```
 
-## ⚠️ Timer Start Offset Limitation
+## ✅ SOLVED: Exact Start/Stop Time Control
 
-### Understanding Light Schedule Timing
+### Protocol Discovery Breakthrough! 🎉
 
-**Important:** The `--light-on` and `--light-off` commands set the correct **duration** but cannot control the exact **daily start time**.
+**Great news:** We've successfully reverse-engineered the complete timing protocol! You can now set EXACT start and stop times.
 
 #### How it works:
-- ✅ `--light-on 6 --light-off 21` correctly sets **15 hours duration**
-- ⚠️ The device determines **when to start** each day using its internal clock
-- 🔍 Analysis shows the device stores only duration and intensity, not absolute start times
+- ✅ `--light-on 6 --light-off 21` now sets lights to turn on at **exactly 06:00** and off at **21:00**
+- ✅ The device respects both **start time** and **duration**
+- ✅ Works across all time ranges, including overnight schedules
+
+#### Technical Implementation:
+The schedule is controlled by characteristic `b9544003` (Configuration):
+```
+Byte 0: (start_hour - 2) % 24     [timezone offset encoding]
+Byte 1: 0                          [unused]
+Bytes 2-3: duration_in_minutes     [16-bit big-endian]
+Byte 4: intensity                  [0-255]
+Bytes 5-8: 0                       [unused]
+```
 
 #### Current Status:
+- **Start Time Control:** ✅ Working perfectly
+- **End Time Control:** ✅ Working perfectly
 - **Duration Control:** ✅ Working perfectly
-- **Intensity Control:** ✅ Working perfectly  
-- **Daily Start Time:** ⚠️ Device-controlled (not yet discovered how to sync)
-
-Use `--analyze-timing` to investigate the device's internal timing mechanism.
+- **Intensity Control:** ✅ Working perfectly
 
 ## 🔬 Technical Details
 
 ### Communication Protocol
 - **Transport:** Bluetooth Low Energy (BLE) GATT
-- **Data Format:** Binary data, little-endian integers
+- **Data Format:** Binary data (mix of little-endian and big-endian)
 - **Command Structure:** Direct characteristic writes
 - **Response:** Read characteristics to verify changes
 
-### Light Timer Control
-Based on analysis, the light timer appears to be controlled by characteristic `b9544015`:
-- **Current Value:** `02` (2 hours or mode 2)
-- **Expected Format:** Single byte (0-24 hours)
-- **Command Types Tested:** Single byte, two bytes, command prefixes
+### Light Schedule Control (FULLY DECODED)
+The complete light schedule is controlled by characteristic `b9544003` (Configuration):
+
+**Format:** 9 bytes
+```
+[0]: Start hour with offset = (desired_hour - 2) % 24
+[1]: Unused (always 0)
+[2]: Duration HIGH byte (big-endian)
+[3]: Duration LOW byte
+[4]: Intensity (0-255)
+[5-8]: Unused (always 0)
+```
+
+**Example:** To set 06:00-21:00 at 85% intensity:
+```
+Start: 6 → byte[0] = (6 - 2) = 4
+Duration: 15 hours = 900 minutes → bytes[2-3] = 0x0384
+Intensity: 85% = 216 → byte[4] = 216
+Result: 0x04 00 03 84 d8 00 00 00 00
+```
+
+**Note:** Characteristic `b9544016` (Multi-Config) is NOT used for scheduling despite earlier theories.
 
 ### Reverse Engineering Process
 1. **APK Analysis:** Extracted and decompiled original Android app

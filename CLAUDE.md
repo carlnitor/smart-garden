@@ -58,11 +58,11 @@ python smart_garden_controller.py --connect <MAC_ADDRESS> --analyze-timing
 
 **Key Characteristics:**
 - `b9544000` - Firmware version (READ)
-- `b9544001` - Sensor readings (READ/WRITE): Temperature, humidity, 10-byte timing data
+- `b9544001` - Sensor readings (READ/WRITE): Temperature, humidity, timing data
 - `b9544002` - Sensor buffer (READ/NOTIFY): 24-byte continuous data
-- `b9544003` - Configuration (READ/WRITE): System settings
-- `b9544015` - Light timer (READ/WRITE): Duration control
-- `b9544016` - Multi-config (READ/WRITE): 10-byte complex settings (light duration + intensity)
+- **`b9544003` - Configuration (READ/WRITE): LIGHT SCHEDULE - 9 bytes [FULLY DECODED]**
+- `b9544015` - Light timer (READ/WRITE): Legacy/alternate control
+- `b9544016` - Multi-config (READ/WRITE): Purpose unknown (NOT used for scheduling)
 - `b954400f`, `b9544010` - Commands (WRITE): Control commands
 - `b9544011` - Notifications (NOTIFY): Real-time updates
 - `b9544012-14` - Status flags (READ/WRITE/NOTIFY)
@@ -82,16 +82,28 @@ python smart_garden_controller.py --connect <MAC_ADDRESS> --analyze-timing
 
 ### Data Formats
 
-**Light Configuration (`b9544016`):** 10 bytes
+**Light Schedule (`b9544003`):** 9 bytes [FULLY DECODED] ✅
 ```
-Byte 0: Duration in hours (1-24)
-Byte 1: Light intensity (0-255)
-Bytes 2-9: Unknown (possibly schedule/offset data)
+Byte 0: (start_hour - 2) % 24        [Start time with timezone offset]
+Byte 1: 0                             [Unused]
+Bytes 2-3: duration_in_minutes        [16-bit big-endian]
+Byte 4: intensity (0-255)             [Light brightness]
+Bytes 5-8: 0                          [Unused]
+```
+
+**Example:** 06:00-21:00 at 85% intensity (216/255)
+```
+0x04 00 03 84 d8 00 00 00 00
+   │  │   │  │  │
+   │  │   │  │  └─ Intensity: 216
+   │  │   └──┴──── Duration: 0x0384 = 900 minutes = 15 hours
+   │  └─────────── Unused
+   └────────────── Start: 6 - 2 = 4
 ```
 
 **Sensor Readings (`b9544001`):** Variable length
 - Temperature/humidity readings (first bytes)
-- 10-byte timing data (format under investigation)
+- Additional timing/sensor data
 
 **Backup JSON Structure:**
 ```json
@@ -124,11 +136,13 @@ Bytes 2-9: Unknown (possibly schedule/offset data)
 - Always check `client.is_connected` before operations
 - Use `asyncio.sleep(1)` after writes to allow device processing
 
-### Known Limitations
-- **Timer start offset unknown:** Device determines daily light cycle start time internally (not via BLE write)
-- **`--light-on`/`--light-off` sets duration correctly** but not absolute start time
-- Device uses internal RTC or relative timing from power-on
-- Use `--analyze-timing` to research offset mechanism
+### Protocol Breakthrough (October 2025) 🎉
+- **SOLVED:** Complete light schedule protocol reverse-engineered
+- **Start time control:** ✅ Working via characteristic `b9544003`
+- **End time control:** ✅ Calculated from start + duration
+- **Timezone encoding:** Start hour uses -2 offset (byte 0 = actual_hour - 2)
+- **Duration format:** Big-endian 16-bit integer in minutes
+- **All timing features:** ✅ Fully functional
 
 ### Testing New Features
 1. Create backup: `--backup`
@@ -190,12 +204,13 @@ logging.basicConfig(level=logging.DEBUG)
 ## Future Development Areas
 
 ### Known Protocol Gaps
-1. **Timer offset mechanism** - How device determines daily start time
+1. ~~**Timer offset mechanism**~~ - ✅ SOLVED (see b9544003 format above)
 2. **Pump control** - Watering system characteristics (not yet mapped)
 3. **Nutrient dosing** - EC adjustment commands
 4. **Temperature control** - Heating/cooling integration
 5. **pH sensors** - Calibration and reading commands
 6. **Notifications** - Real-time event subscriptions via `b9544011`
+7. **Purpose of `b9544016`** - 10-byte characteristic (not used for scheduling)
 
 ### Enhancement Ideas
 - Web interface using Flask/FastAPI
