@@ -1,5 +1,8 @@
 # Smart Garden BLE Controller
 
+> **⚠️ AI-Assisted Development Notice**
+> This project was developed with significant assistance from AI. While tested, there may be errors or edge cases not yet discovered. Use at your own risk and always create backups before modifying device settings.
+
 A Python-based Bluetooth Low Energy (BLE) controller for ESP32-based smart garden/hydroponic systems. This project reverse-engineered the communication protocol from a defunct Android app to enable direct control of smart garden devices from any computer.
 
 ## 🌱 Project Background
