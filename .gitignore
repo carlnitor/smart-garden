@@ -20,6 +20,9 @@ wheels/
 .installed.cfg
 *.egg
 
+# From APK
+smali/
+
 # Virtual Environment
 smart_garden_env/
 venv/
