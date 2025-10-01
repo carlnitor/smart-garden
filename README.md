@@ -111,9 +111,6 @@ python smart_garden_controller.py --connect <MAC_ADDRESS> --backup
 
 #### 4. Set Light Timer (with automatic backup)
 ```bash
-# Set duration in hours
-python smart_garden_controller.py --connect <MAC_ADDRESS> --light <HOURS>
-
 # Set specific start/stop times (calculates duration automatically)
 python smart_garden_controller.py --connect <MAC_ADDRESS> --light-on <START_HOUR> --light-off <STOP_HOUR>
 
@@ -154,21 +151,22 @@ python smart_garden_controller.py --connect 480C47EF-3AEE-793C-4238-CF582AB66A2D
 ## 📁 Project Structure
 
 ```
-smartGarten/
+smart-garden/
 ├── smart_garden_controller.py      # Main BLE controller script
 ├── smart_garden_backup_*.json      # Backup files (auto-generated)
 ├── requirements.txt                # Python dependencies
 ├── README.md                      # This documentation
+├── CLAUDE.md                      # Development guide for Claude Code
+├── PROTOCOL_DISCOVERY.md          # Protocol reverse-engineering details
+├── QUICK_START.md                 # Quick start guide
 ├── extracted_apk/                 # Original APK analysis
-│   ├── AndroidManifest.xml
-│   ├── assets/flutter_assets/
-│   │   └── assets/
-│   │       ├── firmware/
-│   │       │   ├── firmware.bin   # ESP32 firmware (1.10.0)
-│   │       │   └── version.txt
-│   │       └── plantdb/
-│   │           └── *.csv          # Plant growing schedules
-│   └── smali/                     # Decompiled Android code
+│   └── assets/flutter_assets/
+│       └── assets/
+│           ├── firmware/
+│           │   ├── firmware.bin   # ESP32 firmware (1.10.0)
+│           │   └── version.txt
+│           └── plantdb/
+│               └── *.csv          # Plant growing schedules
 └── smart_garden_env/              # Python virtual environment
 ```
 

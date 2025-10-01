@@ -20,7 +20,7 @@ python3 -m venv smart_garden_env
 source smart_garden_env/bin/activate  # Windows: smart_garden_env\Scripts\activate
 
 # Install dependencies
-pip install bleak>=0.21.0 asyncio-mqtt>=0.16.1
+pip install -r requirements.txt
 ```
 
 ### Common Commands
@@ -34,9 +34,6 @@ python smart_garden_controller.py --connect <MAC_ADDRESS> --read
 # Backup settings (always do before changes)
 python smart_garden_controller.py --connect <MAC_ADDRESS> --backup
 
-# Set light duration (hours)
-python smart_garden_controller.py --connect <MAC_ADDRESS> --light 14
-
 # Set light times (calculates duration)
 python smart_garden_controller.py --connect <MAC_ADDRESS> --light-on 6 --light-off 21
 
@@ -45,9 +42,6 @@ python smart_garden_controller.py --connect <MAC_ADDRESS> --intensity 128
 
 # Restore from backup
 python smart_garden_controller.py --connect <MAC_ADDRESS> --restore <backup_file.json>
-
-# Analyze timing mechanism
-python smart_garden_controller.py --connect <MAC_ADDRESS> --analyze-timing
 ```
 
 ## Code Architecture
@@ -177,9 +171,7 @@ From extracted APK database (`extracted_apk/assets/flutter_assets/assets/plantdb
 
 ### Files for Protocol Research
 - `extracted_apk/bledata.proto` - Protobuf message definitions
-- `extracted_apk/AndroidManifest.xml` - App permissions and config
 - `extracted_apk/assets/firmware/firmware.bin` - ESP32 binary (for future analysis)
-- `extracted_apk/smali/` - Decompiled Java/Kotlin code
 
 ### Device Information
 - **Hardware:** ESP32-based controller

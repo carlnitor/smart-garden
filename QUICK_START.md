@@ -8,8 +8,8 @@
 python3 -m venv smart_garden_env
 source smart_garden_env/bin/activate
 
-# Install dependencies  
-pip install bleak
+# Install dependencies
+pip install -r requirements.txt
 ```
 
 ### Step 2: Find Your Device
@@ -100,8 +100,8 @@ python smart_garden_controller.py --connect YOUR_MAC --restore backup_filename.j
 ```bash
 # 1. Setup (one-time)
 python3 -m venv smart_garden_env
-source smart_garden_env/bin/activate  
-pip install bleak
+source smart_garden_env/bin/activate
+pip install -r requirements.txt
 
 # 2. Find device
 python smart_garden_controller.py --scan
