@@ -816,7 +816,6 @@ async def main():
     parser.add_argument("--intensity", type=int, help="Set light intensity (0-255, 0=off, 255=max)")
     parser.add_argument("--no-backup", action="store_true", help="Skip automatic backup when changing settings")
     parser.add_argument("--duration", type=int, default=10, help="Scan duration in seconds")
-    parser.add_argument("--analyze-timing", action="store_true", help="Analyze timer offset mechanism using backup file")
     
     args = parser.parse_args()
     
@@ -909,54 +908,8 @@ async def main():
                             await controller.read_all_sensors()
                     else:
                         print("❌ Hours must be 1-24 and intensity must be 0-255")
-                
-                # Analyze timing mechanism if requested  
-                if args.analyze_timing:
-                    # Read current data
-                    sensor_data = await controller.read_all_sensors()
-                    
-                    # Look for most recent backup file if none specified
-                    import os
-                    import glob
-                    
-                    backup_files = glob.glob("smart_garden_backup_*.json")
-                    if backup_files:
-                        # Use most recent backup
-                        latest_backup = max(backup_files, key=os.path.getctime)
-                        
-                        # Load backup data
-                        import json
-                        with open(latest_backup, 'r') as f:
-                            backup_data = json.load(f)
-                        
-                        print(f"\n🕐 Timer Offset Analysis using {latest_backup}:")
-                        print("=" * 60)
-                        
-                        # Get timing data from sensor readings
-                        timing_hex = backup_data["characteristics"]["b9544001-3156-4921-a5c3-ed399d9b4433"]["hex"]
-                        config_hex = backup_data["characteristics"]["b9544016-3156-4921-a5c3-ed399d9b4433"]["hex"]
-                        
-                        timing_data = controller.decode_timing_data(bytes.fromhex(timing_hex))
-                        analysis = controller.analyze_timer_offset(
-                            backup_data["timestamp"],
-                            timing_data,
-                            bytes.fromhex(config_hex)
-                        )
-                        
-                        print(f"Backup taken at: {analysis['backup_time']}")
-                        print(f"Sensor matches: {analysis['potential_matches']}")
-                        print(f"Config matches: {analysis['config_matches']}")
-                        
-                        if not analysis['potential_matches'] and not analysis['config_matches']:
-                            print("❌ No obvious time correlations found")
-                            print("💡 The device may use:")
-                            print("   - Internal RTC (Real Time Clock)")  
-                            print("   - Relative timing from power-on")
-                            print("   - Different time encoding than expected")
-                    else:
-                        print("❌ No backup files found. Create a backup first with --backup")
-                
-                if not any([args.read, args.backup, args.restore, args.light, args.light_on, args.light_off, args.intensity is not None, args.analyze_timing]):
+
+                if not any([args.read, args.backup, args.restore, args.light, args.light_on, args.light_off, args.intensity is not None]):
                     print(f"\n🎮 Device connected! Available commands:")
                     print(f"  --read            Read all sensor values")
                     print(f"  --backup          Create backup of current settings")

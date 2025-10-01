@@ -138,12 +138,6 @@ python smart_garden_controller.py --connect <MAC_ADDRESS> --restore <BACKUP_FILE
 python smart_garden_controller.py --connect 480C47EF-3AEE-793C-4238-CF582AB66A2D --restore smart_garden_backup_20250930_122335.json
 ```
 
-#### 6. Analyze Timer Offset Mechanism
-```bash
-python smart_garden_controller.py --connect <MAC_ADDRESS> --analyze-timing
-```
-**Purpose:** Investigates how the device determines when to start the daily light cycle.
-
 ### Advanced Options
 
 | Option | Description | Example |
@@ -153,7 +147,6 @@ python smart_garden_controller.py --connect <MAC_ADDRESS> --analyze-timing
 | `--light-on H` | Set light start time (hour 0-23) | `--light-on 6 --light-off 21` |
 | `--light-off H` | Set light stop time (hour 0-23) | `--light-on 6 --light-off 21` |
 | `--intensity N` | Set light intensity (0-255) | `--intensity 128` |
-| `--analyze-timing` | Analyze timer offset mechanism | `--analyze-timing` |
 
 ## 📁 Project Structure
 

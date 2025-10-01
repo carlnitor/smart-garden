@@ -87,11 +87,10 @@ python smart_garden_controller.py --connect YOUR_MAC --restore backup_filename.j
 
 ## ⚠️ Important Timer Timing Note
 
-**Light times (`--light-on`/`--light-off`) set the correct duration but NOT the exact daily start time.**
+**Light times (`--light-on`/`--light-off`) now set EXACT start and stop times!**
 
-- ✅ `--light-on 6 --light-off 21` = 15 hours duration ✅
-- ⚠️ Device determines when to start each day using internal clock
-- 💡 Use `--analyze-timing` to investigate the timing mechanism
+- ✅ `--light-on 6 --light-off 21` = lights on at 06:00, off at 21:00 ✅
+- ✅ Device respects exact start time (protocol fully decoded)
 
 ## 🐛 Quick Troubleshooting
 
