@@ -59,10 +59,10 @@ The original app included detailed plant growing schedules:
 
 ### Setup
 
-1. **Clone/Download the project:**
+1. **Clone the repository:**
    ```bash
-   cd /path/to/your/projects
-   # Copy the smart_garden_controller.py file here
+   git clone https://github.com/carlnitor/smart-garden.git
+   cd smart-garden
    ```
 
 2. **Create virtual environment:**
@@ -73,7 +73,7 @@ The original app included detailed plant growing schedules:
 
 3. **Install dependencies:**
    ```bash
-   pip install bleak
+   pip install -r requirements.txt
    ```
 
 4. **Verify installation:**
