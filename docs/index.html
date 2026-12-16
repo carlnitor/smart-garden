@@ -40,7 +40,7 @@
   button:disabled { background: #2a3a32; color: #6b8277; }
   button.secondary { background: #1e3a2c; }
   label { display: block; font-size: 0.85rem; color: #9db8a9; margin-top: 0.75rem; }
-  input[type=number] {
+  input[type=number], input[type=date] {
     width: 100%;
     font-size: 1rem;
     padding: 0.5rem;
@@ -49,6 +49,7 @@
     background: #0f1f17;
     color: #eaf3ec;
     box-sizing: border-box;
+    color-scheme: dark;
   }
   input[type=range] { width: 100%; }
   select {
@@ -62,6 +63,8 @@
     box-sizing: border-box;
   }
   .row input[type=number] { max-width: 5rem; }
+  .row input[type=date] { flex: 1; }
+  .row button { width: auto; flex-shrink: 0; }
   #presetResult { font-size: 0.8rem; color: #9db8a9; margin-top: 0.4rem; }
   #status {
     font-size: 0.8rem;
@@ -89,6 +92,12 @@
   </section>
 
   <section id="setSection" hidden>
+    <label for="plantedDate">Sown on</label>
+    <div class="row">
+      <input type="date" id="plantedDate">
+      <button id="savePlantingBtn" class="secondary">Save</button>
+    </div>
+
     <label for="presetPlant">Preset: plant &amp; week since sowing</label>
     <div class="row">
       <select id="presetPlant"></select>
@@ -310,9 +319,39 @@ function applyPreset() {
     `${plant.name}, week ${week}: ${hours}h/day -> ${String(startHour).padStart(2, '0')}:00-${String(stopHour).padStart(2, '0')}:00, intensity ${PRESET_INTENSITY}/255`;
 }
 
+const plantedDateEl = document.getElementById('plantedDate');
+const savePlantingBtn = document.getElementById('savePlantingBtn');
+
+function weeksSince(dateStr) {
+  const sown = new Date(dateStr + 'T00:00:00');
+  const days = Math.floor((Date.now() - sown.getTime()) / 86400000);
+  return Math.max(0, Math.floor(days / 7));
+}
+
+function loadPlanting() {
+  const saved = localStorage.getItem('currentPlanting');
+  if (!saved) return;
+  const { plantIndex, sownDate } = JSON.parse(saved);
+  if (plantIndex < presetPlantEl.options.length) presetPlantEl.selectedIndex = plantIndex;
+  if (sownDate) {
+    plantedDateEl.value = sownDate;
+    presetWeekEl.value = weeksSince(sownDate);
+  }
+}
+
+savePlantingBtn.addEventListener('click', () => {
+  localStorage.setItem('currentPlanting', JSON.stringify({
+    plantIndex: presetPlantEl.selectedIndex,
+    sownDate: plantedDateEl.value
+  }));
+  if (plantedDateEl.value) presetWeekEl.value = weeksSince(plantedDateEl.value);
+  applyPreset();
+});
+
 presetPlantEl.addEventListener('change', applyPreset);
 presetWeekEl.addEventListener('input', applyPreset);
 startHourEl.addEventListener('input', applyPreset);
+loadPlanting();
 applyPreset();
 
 if (localStorage.getItem('lastSchedule')) undoBtn.disabled = false;
