@@ -51,6 +51,18 @@
     box-sizing: border-box;
   }
   input[type=range] { width: 100%; }
+  select {
+    width: 100%;
+    font-size: 1rem;
+    padding: 0.5rem;
+    border-radius: 6px;
+    border: 1px solid #2d6a4f;
+    background: #0f1f17;
+    color: #eaf3ec;
+    box-sizing: border-box;
+  }
+  .row input[type=number] { max-width: 5rem; }
+  #presetResult { font-size: 0.8rem; color: #9db8a9; margin-top: 0.4rem; }
   #status {
     font-size: 0.8rem;
     color: #9db8a9;
@@ -77,6 +89,13 @@
   </section>
 
   <section id="setSection" hidden>
+    <label for="presetPlant">Preset: plant &amp; week since sowing</label>
+    <div class="row">
+      <select id="presetPlant"></select>
+      <input type="number" id="presetWeek" min="0" max="20" value="0">
+    </div>
+    <div id="presetResult"></div>
+
     <label for="startHour">Lights on (hour, 0-23)</label>
     <input type="number" id="startHour" min="0" max="23" value="6">
 
@@ -109,6 +128,20 @@ const intensityEl = document.getElementById('intensity');
 const intensityValEl = document.getElementById('intensityVal');
 
 let scheduleChar = null;
+
+// Light hours per plant per week-since-sowing, from the original app's
+// plant program database (extracted_apk/.../plantdb/Pflanzenprogramme_Datenbank.csv).
+// No light-intensity recommendation exists in that data, so intensity is left to the user.
+const PLANT_PRESETS = [
+  { name: 'General',           ranges: [[[0,1],12], [[2,3],15], [[4,5],15], [[6,7,8],14]] },
+  { name: 'Lettuce',           ranges: [[[0,1],13], [[2,3],15], [[4,5,6],15], [[7,8],14]] },
+  { name: 'Herbs',             ranges: [[[0,1],12], [[2],15], [[3,4,5],15], [[6,7,8],14]] },
+  { name: 'Basil',             ranges: [[[0,1],12], [[2,3,4],15], [[5,6],15], [[7,8],14]] },
+  { name: 'Vegetables',        ranges: [[[0,1],13], [[2,3],15], [[4,5,6],15], [[7,8],14]] },
+  { name: 'Tomatoes',          ranges: [[[0,1],12], [[2,3,4,5],15], [[6,7,8,9,10],15], [[11,12,13,14],15], [[15],14]] },
+  { name: 'Chilis',            ranges: [[[0,1,2],12], [[3,4,5,6,7],15], [[8,9,10,11],15], [[12,13,14,15],15], [[16],14]] },
+  { name: 'Lettuce & Herbs',   ranges: [[[0,1],12], [[2,3],14], [[4,5],14], [[6,7,8],14]] },
+];
 
 function log(msg) { statusEl.textContent = msg; }
 
@@ -243,6 +276,44 @@ undoBtn.addEventListener('click', async () => {
     log(`Undo failed: ${e.message}`);
   }
 });
+
+const presetPlantEl = document.getElementById('presetPlant');
+const presetWeekEl = document.getElementById('presetWeek');
+const presetResultEl = document.getElementById('presetResult');
+
+// No light-intensity recommendation exists in the source data; this is the
+// general-purpose default noted in the original app (CLAUDE.md), applied
+// whenever a preset is picked so the slider shows the full recommended setting.
+const PRESET_INTENSITY = 216;
+
+for (const plant of PLANT_PRESETS) {
+  const opt = document.createElement('option');
+  opt.textContent = plant.name;
+  presetPlantEl.appendChild(opt);
+}
+
+function applyPreset() {
+  const plant = PLANT_PRESETS[presetPlantEl.selectedIndex];
+  const week = parseInt(presetWeekEl.value, 10) || 0;
+  // ponytail: no data past the last defined week range; treat it as a
+  // continuation of the final (harvest) stage rather than erroring.
+  const match = plant.ranges.find(([weeks]) => weeks.includes(week)) || plant.ranges[plant.ranges.length - 1];
+  const hours = match[1];
+
+  const startHour = parseInt(startHourEl.value, 10) || 0;
+  const stopHour = (startHour + hours) % 24;
+  stopHourEl.value = stopHour;
+  intensityEl.value = PRESET_INTENSITY;
+  intensityValEl.textContent = PRESET_INTENSITY;
+
+  presetResultEl.textContent =
+    `${plant.name}, week ${week}: ${hours}h/day -> ${String(startHour).padStart(2, '0')}:00-${String(stopHour).padStart(2, '0')}:00, intensity ${PRESET_INTENSITY}/255`;
+}
+
+presetPlantEl.addEventListener('change', applyPreset);
+presetWeekEl.addEventListener('input', applyPreset);
+startHourEl.addEventListener('input', applyPreset);
+applyPreset();
 
 if (localStorage.getItem('lastSchedule')) undoBtn.disabled = false;
 
