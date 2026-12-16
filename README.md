@@ -5,6 +5,10 @@
 
 A Python-based Bluetooth Low Energy (BLE) controller for ESP32-based smart garden/hydroponic systems. This project reverse-engineered the communication protocol from a defunct Android app to enable direct control of smart garden devices from any computer.
 
+**📱 Live web app:** [carlnitor.github.io/smart-garden](https://carlnitor.github.io/smart-garden/) — control your device via Web Bluetooth, no install required. Source in [`docs/`](docs/).
+
+Requires a Chromium-based browser (Chrome, Edge, Opera, Brave) on Android, Windows, macOS, Linux, or ChromeOS. **Not supported** on Safari (iOS/macOS) or Firefox — those browsers don't implement Web Bluetooth. iPhone users can't use the web app at all.
+
 ## 🌱 Project Background
 
 **Problem:** The original smart garden Android app (`smartGarten`) was removed from all app stores and the developer went out of business, leaving users unable to control their home hydroponic systems.

@@ -1,4 +1,4 @@
-const CACHE = 'smart-garden-v4';
+const CACHE = 'smart-garden-v5';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {

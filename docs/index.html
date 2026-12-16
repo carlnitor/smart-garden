@@ -18,7 +18,30 @@
     max-width: 480px;
     margin-inline: auto;
   }
-  h1 { font-size: 1.3rem; margin-bottom: 0.25rem; }
+  h1 { font-size: 1.3rem; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.5rem; }
+  #helpBtn {
+    width: 1.6rem;
+    height: 1.6rem;
+    padding: 0;
+    margin: 0;
+    border-radius: 50%;
+    font-size: 0.9rem;
+    line-height: 1;
+  }
+  dialog {
+    max-width: 420px;
+    width: 85vw;
+    border: none;
+    border-radius: 12px;
+    padding: 1.25rem;
+    background: #14281d;
+    color: #eaf3ec;
+  }
+  dialog::backdrop { background: rgba(0,0,0,0.6); }
+  dialog h2 { font-size: 1.1rem; margin-top: 0; }
+  dialog ol { padding-left: 1.2rem; }
+  dialog li { margin-bottom: 0.5rem; }
+  dialog .quirk { font-size: 0.85rem; color: #9db8a9; margin-top: 1rem; }
   .sub { color: #9db8a9; font-size: 0.85rem; margin-bottom: 1.25rem; }
   section {
     background: #14281d;
@@ -78,8 +101,22 @@
 </style>
 </head>
 <body>
-  <h1>🌱 Smart Garden</h1>
+  <h1>🌱 Smart Garden <button id="helpBtn" class="secondary" aria-label="Help">?</button></h1>
   <div class="sub">Direct BLE control, no cloud, no account.</div>
+
+  <dialog id="helpDialog">
+    <h2>How to use</h2>
+    <ol>
+      <li>Tap <strong>Connect</strong> and pick your smartGarten device.</li>
+      <li>Tap <strong>Read current schedule</strong> to see what's on the device now.</li>
+      <li>Set a schedule by hand, or pick a plant and week (or save when you sowed it, and the week fills in on its own) to get suggested hours.</li>
+      <li>Tap <strong>Set schedule</strong> to write it. The previous value is saved automatically, so <strong>Undo last change</strong> is always available if something's wrong.</li>
+    </ol>
+    <p class="quirk">
+      <strong>Timing quirk:</strong> the device's internal clock can drift, so the hours you set here may not exactly match when your lights actually turn on and off. If they're off by an hour or two, just try adjusting the start/stop hour up or down until it lines up with what you see in your garden.
+    </p>
+    <button id="closeHelpBtn">Close</button>
+  </dialog>
 
   <section>
     <button id="connectBtn">Connect to device</button>
@@ -122,6 +159,13 @@
 const SERVICE_UUID = '71d7fe50-a841-4c27-9a80-5307bee17c2a';
 const CHAR_FIRMWARE = 'b9544000-3156-4921-a5c3-ed399d9b4433';
 const CHAR_SCHEDULE = 'b9544003-3156-4921-a5c3-ed399d9b4433';
+
+const helpBtn = document.getElementById('helpBtn');
+const helpDialog = document.getElementById('helpDialog');
+const closeHelpBtn = document.getElementById('closeHelpBtn');
+helpBtn.addEventListener('click', () => helpDialog.showModal());
+closeHelpBtn.addEventListener('click', () => helpDialog.close());
+helpDialog.addEventListener('click', (e) => { if (e.target === helpDialog) helpDialog.close(); });
 
 const connectBtn = document.getElementById('connectBtn');
 const readBtn = document.getElementById('readBtn');
