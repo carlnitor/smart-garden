@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart Garden</title>
+<meta name="theme-color" content="#1b4332">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<style>
+  :root { color-scheme: dark; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #0f1f17;
+    color: #eaf3ec;
+    margin: 0;
+    padding: 1rem;
+    max-width: 480px;
+    margin-inline: auto;
+  }
+  h1 { font-size: 1.3rem; margin-bottom: 0.25rem; }
+  .sub { color: #9db8a9; font-size: 0.85rem; margin-bottom: 1.25rem; }
+  section {
+    background: #14281d;
+    border-radius: 12px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+  }
+  button {
+    font-size: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    border: none;
+    background: #2d6a4f;
+    color: white;
+    width: 100%;
+    margin-top: 0.5rem;
+    cursor: pointer;
+  }
+  button:disabled { background: #2a3a32; color: #6b8277; }
+  button.secondary { background: #1e3a2c; }
+  label { display: block; font-size: 0.85rem; color: #9db8a9; margin-top: 0.75rem; }
+  input[type=number] {
+    width: 100%;
+    font-size: 1rem;
+    padding: 0.5rem;
+    border-radius: 6px;
+    border: 1px solid #2d6a4f;
+    background: #0f1f17;
+    color: #eaf3ec;
+    box-sizing: border-box;
+  }
+  input[type=range] { width: 100%; }
+  #status {
+    font-size: 0.8rem;
+    color: #9db8a9;
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 1.2em;
+  }
+  #currentSchedule { font-size: 0.95rem; }
+  .row { display: flex; justify-content: space-between; gap: 1rem; }
+</style>
+</head>
+<body>
+  <h1>🌱 Smart Garden</h1>
+  <div class="sub">Direct BLE control, no cloud, no account.</div>
+
+  <section>
+    <button id="connectBtn">Connect to device</button>
+    <div id="status"></div>
+  </section>
+
+  <section id="readSection" hidden>
+    <div id="currentSchedule">No schedule read yet.</div>
+    <button id="readBtn" class="secondary">Read current schedule</button>
+  </section>
+
+  <section id="setSection" hidden>
+    <label for="startHour">Lights on (hour, 0-23)</label>
+    <input type="number" id="startHour" min="0" max="23" value="6">
+
+    <label for="stopHour">Lights off (hour, 0-23)</label>
+    <input type="number" id="stopHour" min="0" max="23" value="21">
+
+    <label for="intensity">Intensity (<span id="intensityVal">216</span>/255)</label>
+    <input type="range" id="intensity" min="0" max="255" value="216">
+
+    <button id="setBtn">Set schedule</button>
+    <button id="undoBtn" class="secondary" disabled>Undo last change</button>
+  </section>
+
+<script>
+const SERVICE_UUID = '71d7fe50-a841-4c27-9a80-5307bee17c2a';
+const CHAR_FIRMWARE = 'b9544000-3156-4921-a5c3-ed399d9b4433';
+const CHAR_SCHEDULE = 'b9544003-3156-4921-a5c3-ed399d9b4433';
+
+const connectBtn = document.getElementById('connectBtn');
+const readBtn = document.getElementById('readBtn');
+const setBtn = document.getElementById('setBtn');
+const undoBtn = document.getElementById('undoBtn');
+const statusEl = document.getElementById('status');
+const currentScheduleEl = document.getElementById('currentSchedule');
+const readSection = document.getElementById('readSection');
+const setSection = document.getElementById('setSection');
+const startHourEl = document.getElementById('startHour');
+const stopHourEl = document.getElementById('stopHour');
+const intensityEl = document.getElementById('intensity');
+const intensityValEl = document.getElementById('intensityVal');
+
+let scheduleChar = null;
+
+function log(msg) { statusEl.textContent = msg; }
+
+intensityEl.addEventListener('input', () => intensityValEl.textContent = intensityEl.value);
+
+function decodeSchedule(dataView) {
+  const startByte = dataView.getUint8(0);
+  const durationMinutes = (dataView.getUint8(2) << 8) | dataView.getUint8(3);
+  const intensity = dataView.getUint8(4);
+  const startHour = (startByte + 2) % 24;
+  const stopHour = (startHour + Math.floor(durationMinutes / 60)) % 24;
+  return { startHour, stopHour, durationMinutes, intensity };
+}
+
+function encodeSchedule(startHour, stopHour, intensity) {
+  const durationHours = stopHour > startHour ? stopHour - startHour : (24 - startHour) + stopHour;
+  const durationMinutes = durationHours * 60;
+  const startByte = (startHour - 2 + 24) % 24;
+  const bytes = new Uint8Array(9);
+  bytes[0] = startByte;
+  bytes[2] = (durationMinutes >> 8) & 0xFF;
+  bytes[3] = durationMinutes & 0xFF;
+  bytes[4] = intensity;
+  return bytes;
+}
+
+function renderSchedule({ startHour, stopHour, intensity }) {
+  const pct = Math.round(intensity * 100 / 255);
+  currentScheduleEl.textContent =
+    `Lights on ${String(startHour).padStart(2, '0')}:00 - ${String(stopHour).padStart(2, '0')}:00, intensity ${intensity}/255 (${pct}%)`;
+  startHourEl.value = startHour;
+  stopHourEl.value = stopHour;
+  intensityEl.value = intensity;
+  intensityValEl.textContent = intensity;
+}
+
+connectBtn.addEventListener('click', async () => {
+  if (!navigator.bluetooth) {
+    log('Web Bluetooth not supported in this browser. Use Chrome on Android.');
+    return;
+  }
+  try {
+    log('Requesting device...');
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [
+        { namePrefix: 'smartGarten' },
+        { services: [SERVICE_UUID] }
+      ],
+      optionalServices: [SERVICE_UUID]
+    });
+    device.addEventListener('gattserverdisconnected', () => {
+      log(`Disconnected from ${device.name || 'device'}.`);
+      readSection.hidden = true;
+      setSection.hidden = true;
+      scheduleChar = null;
+    });
+
+    log(`Connecting to ${device.name || device.id}...`);
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    scheduleChar = await service.getCharacteristic(CHAR_SCHEDULE);
+
+    let firmwareInfo = '';
+    try {
+      const fwChar = await service.getCharacteristic(CHAR_FIRMWARE);
+      const fwData = await fwChar.readValue();
+      firmwareInfo = ` (firmware ${new TextDecoder().decode(fwData)})`;
+    } catch (e) { /* optional, not fatal */ }
+
+    log(`Connected to ${device.name || device.id}${firmwareInfo}.`);
+    readSection.hidden = false;
+    setSection.hidden = false;
+  } catch (e) {
+    log(`Connection failed: ${e.message}`);
+  }
+});
+
+readBtn.addEventListener('click', async () => {
+  if (!scheduleChar) return;
+  try {
+    const data = await scheduleChar.readValue();
+    renderSchedule(decodeSchedule(data));
+    log('Schedule read.');
+  } catch (e) {
+    log(`Read failed: ${e.message}`);
+  }
+});
+
+setBtn.addEventListener('click', async () => {
+  if (!scheduleChar) return;
+  const startHour = parseInt(startHourEl.value, 10);
+  const stopHour = parseInt(stopHourEl.value, 10);
+  const intensity = parseInt(intensityEl.value, 10);
+
+  if (startHour === stopHour) {
+    log('Start and stop hour cannot be the same.');
+    return;
+  }
+
+  try {
+    // backup current value before writing, so it can be undone
+    const previous = await scheduleChar.readValue();
+    localStorage.setItem('lastSchedule', JSON.stringify({
+      hex: Array.from(new Uint8Array(previous.buffer)).map(b => b.toString(16).padStart(2, '0')).join(''),
+      timestamp: new Date().toISOString()
+    }));
+    undoBtn.disabled = false;
+
+    const payload = encodeSchedule(startHour, stopHour, intensity);
+    await scheduleChar.writeValue(payload);
+    log(`Schedule set: ${String(startHour).padStart(2, '0')}:00 - ${String(stopHour).padStart(2, '0')}:00 at ${intensity}/255.`);
+
+    const confirm = await scheduleChar.readValue();
+    renderSchedule(decodeSchedule(confirm));
+  } catch (e) {
+    log(`Write failed: ${e.message}`);
+  }
+});
+
+undoBtn.addEventListener('click', async () => {
+  if (!scheduleChar) return;
+  const saved = localStorage.getItem('lastSchedule');
+  if (!saved) return;
+  const { hex } = JSON.parse(saved);
+  const bytes = new Uint8Array(hex.match(/.{2}/g).map(b => parseInt(b, 16)));
+  try {
+    await scheduleChar.writeValue(bytes);
+    const confirm = await scheduleChar.readValue();
+    renderSchedule(decodeSchedule(confirm));
+    log('Previous schedule restored.');
+  } catch (e) {
+    log(`Undo failed: ${e.message}`);
+  }
+});
+
+if (localStorage.getItem('lastSchedule')) undoBtn.disabled = false;
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
